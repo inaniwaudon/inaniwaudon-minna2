@@ -188,6 +188,12 @@ const articleHatenaLinks: ArticleLink[] = [
     date: "2026/09/17",
     tags: ["random", "hongoshi"],
   },
+  {
+    href: "https://soudakyoto-ikou.hatenadiary.jp/entry/20261224/1798072719",
+    title: "国際会議行ってみた！（前編）",
+    date: "2026/12/24",
+    tags: ["random"],
+  },
 ];
 
 const articleZennLinks: ArticleLink[] = [
@@ -408,6 +414,13 @@ const articleZennLinks: ArticleLink[] = [
       "TypeScript ライブラリとして動作する組版エンジン minitype を公開しました",
     date: "2026/08/30",
     tags: ["tech", "hongoshi"],
+  },
+  {
+    href: "https://zenn.dev/inaniwaudon/articles/810235c935299c",
+    title:
+      "1 日 1440 分のそれぞれにお気に入りの 1 枚を記録していく写真管理アプリ",
+    date: "2026/10/05",
+    tags: ["tech"],
   },
 ];
 
@@ -665,6 +678,28 @@ const articleOthersLinks: ArticleLink[] = [
     date: "2026/07/18",
     description: "いなにわうどん.みんな",
     tags: ["random"],
+  },
+  {
+    href: "https://www.wiss.org/WISS2026Proceedings/data/demo/2-A19.pdf",
+    title: "多様な組版機能と文書生成ワークフローを実現する組版ライブラリの提案",
+    date: "2026/12/10",
+    description: "WISS 2026",
+    tags: ["tech"],
+  },
+  {
+    href: "https://kyogaku-dendo.booth.pm/items/9039924",
+    title:
+      "setlog2（ツー）：1440 分それぞれにお気に入りの 1 枚を記録していく写真管理アプリ",
+    date: "2026/10/31",
+    description: "驚額の殿堂 技術同人誌『フランクフルト』Vol. 2",
+    tags: ["tech"],
+  },
+  {
+    href: "https://kyogaku-dendo.booth.pm/items/9039924",
+    title: "自作組版エンジンで技術同人誌を制作するまでの道のり",
+    date: "2026/10/31",
+    description: "驚額の殿堂 技術同人誌『フランクフルト』Vol. 2",
+    tags: ["tech"],
   },
 ];
 
