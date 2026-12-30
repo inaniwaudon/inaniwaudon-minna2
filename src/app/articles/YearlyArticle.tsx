@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import type { MDXContent } from "mdx/types";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { MdClose } from "react-icons/md";
 import Anchor from "@/components/common/Anchor";
 import H2 from "@/components/common/H2";
 import H3Inner from "@/components/common/H3";
@@ -24,6 +25,11 @@ const Ul = styled.ul`
   line-height: 1.7;
 `;
 
+/** Figure 内の画像の高さ（横並びの画像の高さを揃えるため固定する） */
+const FIGURE_IMG_HEIGHT = 300;
+const FIGURE_IMG_HEIGHT_SP = 200;
+const SP_MEDIA = "@media screen and (max-width: 500px)";
+
 const Figure = styled.figure`
   width: 100%;
   margin: 24px 0;
@@ -39,10 +45,14 @@ const Figure = styled.figure`
   }
 
   img {
-    max-width: 90%;
-    max-height: 300px;
-    margin: auto;
+    height: ${FIGURE_IMG_HEIGHT}px;
+    width: auto;
+    flex-shrink: 0;
     display: block;
+
+    ${SP_MEDIA} {
+      height: ${FIGURE_IMG_HEIGHT_SP}px;
+    }
   }
 
   figcaption {
@@ -99,10 +109,54 @@ const Footnotes = styled.ul`
   }
 `;
 
+const FootnotePopupBox = styled.aside`
+  /* 本文（PageWrapper の余白 + Main の最大幅）と左端・幅を揃える */
+  width: min(800px, calc(100% - 112px));
+  max-height: 50vh;
+  padding: 64px 40px 28px 0;
+  box-sizing: border-box;
+  color: #333;
+  font-size: 14px;
+  line-height: 1.7;
+  /* 上の余白部分だけをフェードさせ、文字の背後は白 90% で塗る */
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.9) 56px
+  );
+  overflow-y: auto;
+  position: fixed;
+  left: 56px;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+
+  ${SP_MEDIA} {
+    width: calc(100% - 60px);
+    left: 30px;
+  }
+
+  .number {
+    color: #39c;
+    flex: 32px 0 0;
+  }
+
+  .close {
+    padding: 4px;
+    color: #666;
+    font-size: 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    position: absolute;
+    top: 60px;
+    right: 0;
+    display: flex;
+  }
+`;
+
 const DummyBox = styled.div`
-  height: 300px;
-  max-width: 90%;
-  margin: auto;
+  height: ${FIGURE_IMG_HEIGHT}px;
   padding: 16px;
   box-sizing: border-box;
   color: #999;
@@ -114,6 +168,10 @@ const DummyBox = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
+
+  ${SP_MEDIA} {
+    height: ${FIGURE_IMG_HEIGHT_SP}px;
+  }
 `;
 
 /**
@@ -165,9 +223,30 @@ const H3 = ({ children }: { children: React.ReactNode }) => {
   return <H3Inner style={{ marginTop: "24px" }}>{children}</H3Inner>;
 };
 
+/**
+ * 脚注の本文を保持し、クリックされた脚注を画面下部に表示するためのコンテキスト
+ */
+interface FootnoteContextValue {
+  contents: React.RefObject<Map<string, React.ReactNode>>;
+  active: string | null;
+  setActive: (n: string | null) => void;
+}
+
+const FootnoteContext = createContext<FootnoteContextValue | null>(null);
+
 const Fn = ({ n }: { n: string }) => {
+  const context = useContext(FootnoteContext);
+  const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // 修飾キー付きのクリック（新しいタブで開く等）はブラウザの既定の挙動に任せる
+    if (!context || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    context.setActive(context.active === n ? null : n);
+  };
   return (
-    <FnAnchor href={`#footnote${n}`} id={`fn${n}`}>
+    <FnAnchor href={`#footnote${n}`} id={`fn${n}`} onClick={onClick}>
       <sup>[{n}]</sup>
     </FnAnchor>
   );
@@ -180,11 +259,66 @@ const FootnoteItem = ({
   n: string;
   children: React.ReactNode;
 }) => {
+  const context = useContext(FootnoteContext);
+  useEffect(() => {
+    context?.contents.current.set(n, children);
+  }, [context, n, children]);
+
   return (
     <li id={`footnote${n}`}>
       <a href={`#fn${n}`}>{`[${n}]`}</a>
       {children}
     </li>
+  );
+};
+
+/**
+ * クリックされた脚注を画面下部に表示する
+ */
+const FootnotePopup = () => {
+  const context = useContext(FootnoteContext);
+  const ref = useRef<HTMLElement>(null);
+  const active = context?.active ?? null;
+  const setActive = context?.setActive;
+
+  useEffect(() => {
+    if (active === null || !setActive) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActive(null);
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setActive(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("click", onClick);
+    };
+  }, [active, setActive]);
+
+  if (!context || active === null) {
+    return null;
+  }
+  return (
+    <FootnotePopupBox ref={ref} aria-label={`脚注 ${active}`}>
+      <span className="number">[{active}]</span>
+      <div>{context.contents.current.get(active)}</div>
+      <button
+        type="button"
+        className="close"
+        aria-label="閉じる"
+        onClick={() => context.setActive(null)}
+      >
+        <MdClose />
+      </button>
+    </FootnotePopupBox>
   );
 };
 
@@ -212,12 +346,18 @@ interface YearlyArticleProps {
 }
 
 const YearlyArticle = ({ title, Article, assetDir }: YearlyArticleProps) => {
+  const contents = useRef(new Map<string, React.ReactNode>());
+  const [active, setActive] = useState<string | null>(null);
+
   return (
     <PageWrapper title={title} path="/articles">
       <Main>
         <PageTitle>{title}</PageTitle>
         <AssetDirContext.Provider value={assetDir}>
-          <Article components={components} />
+          <FootnoteContext.Provider value={{ contents, active, setActive }}>
+            <Article components={components} />
+            <FootnotePopup />
+          </FootnoteContext.Provider>
         </AssetDirContext.Provider>
       </Main>
     </PageWrapper>
