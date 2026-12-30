@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import type { MDXContent } from "mdx/types";
+import { createContext, useContext } from "react";
 import Anchor from "@/components/common/Anchor";
 import H2 from "@/components/common/H2";
 import H3Inner from "@/components/common/H3";
@@ -55,6 +56,15 @@ const FnAnchor = styled.a`
   color: #39c;
   text-decoration: none;
   margin: 0 2px;
+
+  /* 上付き文字で行ボックスが押し広げられないようにする */
+  sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    top: -0.5em;
+    vertical-align: baseline;
+  }
 `;
 
 const Blockquote = styled.blockquote`
@@ -88,6 +98,68 @@ const Footnotes = styled.ul`
     display: block;
   }
 `;
+
+const DummyBox = styled.div`
+  height: 300px;
+  max-width: 90%;
+  margin: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  color: #999;
+  font-size: 14px;
+  text-align: center;
+  background: #eee;
+  border: dashed 1px #ccc;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+/**
+ * 写真が用意できるまでの仮置き用コンポーネント
+ */
+const Dummy = ({ alt, ratio = 3 / 2 }: { alt: string; ratio?: number }) => {
+  return (
+    <DummyBox role="img" aria-label={alt} style={{ aspectRatio: ratio }}>
+      {alt}
+    </DummyBox>
+  );
+};
+
+/**
+ * src/assets 配下の画像の URL 一覧（キーは src/assets からの相対パス）
+ */
+const assetUrls = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("/src/assets/**/*.{webp,png,jpg,jpeg,gif,svg}", {
+      eager: true,
+      import: "default",
+    }),
+  ).map(([key, url]) => [key.replace(/^\/src\/assets\//, ""), url]),
+);
+
+/**
+ * 記事ごとの画像ディレクトリ（src/assets からの相対パス）
+ */
+const AssetDirContext = createContext<string | undefined>(undefined);
+
+/**
+ * パス指定で画像を表示する
+ * path は assetDir からの相対パス（assetDir 未指定時は src/assets からの相対パス）
+ */
+const Img = ({ path, alt }: { path: string; alt: string }) => {
+  const assetDir = useContext(AssetDirContext);
+  const key = assetDir ? `${assetDir}/${path}` : path;
+  const src = assetUrls[key];
+  if (!src) {
+    if (import.meta.env.DEV) {
+      throw new Error(`画像が見つかりません: src/assets/${key}`);
+    }
+    console.error(`画像が見つかりません: src/assets/${key}`);
+  }
+  return <img src={src} alt={alt} />;
+};
 
 const H3 = ({ children }: { children: React.ReactNode }) => {
   return <H3Inner style={{ marginTop: "24px" }}>{children}</H3Inner>;
@@ -124,6 +196,8 @@ const components = {
   ul: Ul,
   a: Anchor,
   Figure,
+  Img,
+  Dummy,
   Blockquote,
   Fn,
   Footnotes,
@@ -133,14 +207,18 @@ const components = {
 interface YearlyArticleProps {
   title: string;
   Article: MDXContent;
+  /** 記事内の <Img path="..." /> の基準となるディレクトリ（src/assets からの相対パス） */
+  assetDir?: string;
 }
 
-const YearlyArticle = ({ title, Article }: YearlyArticleProps) => {
+const YearlyArticle = ({ title, Article, assetDir }: YearlyArticleProps) => {
   return (
     <PageWrapper title={title} path="/articles">
       <Main>
         <PageTitle>{title}</PageTitle>
-        <Article components={components} />
+        <AssetDirContext.Provider value={assetDir}>
+          <Article components={components} />
+        </AssetDirContext.Provider>
       </Main>
     </PageWrapper>
   );
