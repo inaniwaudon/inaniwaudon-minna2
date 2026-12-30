@@ -7,6 +7,7 @@ import NotFound from "./app/404/Index.tsx";
 import About from "./app/about/Index.tsx";
 import Article2024 from "./app/articles/2024/Index.tsx";
 import Article2025 from "./app/articles/2025/Index.tsx";
+import Article2026 from "./app/articles/2026/Index.tsx";
 import DiaryCompare from "./app/articles/diary/compare/Index.tsx";
 import Diary from "./app/articles/diary/Index.tsx";
 import Articles from "./app/articles/Index.tsx";
@@ -55,6 +56,10 @@ const router = createBrowserRouter([
   {
     path: "/articles/2025",
     element: <Article2025 />,
+  },
+  {
+    path: "/articles/2026",
+    element: <Article2026 />,
   },
   {
     path: "/articles/diary",
