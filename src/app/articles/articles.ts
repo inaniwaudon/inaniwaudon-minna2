@@ -701,6 +701,13 @@ const articleOthersLinks: ArticleLink[] = [
     description: "驚額の殿堂 技術同人誌『フランクフルト』Vol. 2",
     tags: ["tech"],
   },
+  {
+    href: "/articles/2026",
+    title: "2026 年を振り返って",
+    date: "2026/12/31",
+    description: "いなにわうどん.みんな",
+    tags: ["random"],
+  },
 ];
 
 export const articleLinks = (() => {

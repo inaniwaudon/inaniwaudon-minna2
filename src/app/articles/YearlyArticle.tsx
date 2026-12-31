@@ -100,7 +100,7 @@ const Footnotes = styled.ul`
     display: flex;
   }
 
-  a {
+  .number {
     width: 32px;
     color: #39c;
     text-decoration: none;
@@ -266,8 +266,8 @@ const FootnoteItem = ({
 
   return (
     <li id={`footnote${n}`}>
-      <a href={`#fn${n}`}>{`[${n}]`}</a>
-      {children}
+      <a className="number" href={`#fn${n}`}>{`[${n}]`}</a>
+      <div>{children}</div>
     </li>
   );
 };
